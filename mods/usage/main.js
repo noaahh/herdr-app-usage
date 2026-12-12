@@ -683,13 +683,19 @@ export default class UsageMod extends View {
                 .justify_center()
                 .text_size(12)
                 .text_color(t.dim)
-                .child(
-                  svg("mods/workspace-chrome/spinner.svg")
-                    .size(14)
-                    .flex_none()
-                    .spin(900)
+                .when(loading || !snap, (el) =>
+                  el
+                    .child(
+                      svg("mods/workspace-chrome/spinner.svg")
+                        .size(14)
+                        .flex_none()
+                        .spin(900)
+                    )
+                    .child("Loading subscription quotas…")
                 )
-                .child("Loading subscription quotas…")
+                .when(!loading && Boolean(snap), (el) =>
+                  el.child("No signed-in subscriptions found.")
+                )
             )
           )
       );

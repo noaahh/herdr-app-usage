@@ -52,9 +52,10 @@ def fetch_claude() -> dict[str, Any]:
         except Exception:
             pass
 
-    # 2. Fallback: ~/.claude/.credentials.json
+    # 2. Fallback: $CLAUDE_CONFIG_DIR/.credentials.json or ~/.claude/.credentials.json
     if not token:
-        cred_path = os.path.expanduser("~/.claude/.credentials.json")
+        claude_dir = os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"))
+        cred_path = os.path.join(claude_dir, ".credentials.json")
         if os.path.exists(cred_path):
             try:
                 with open(cred_path, "r", encoding="utf-8") as f:
@@ -64,7 +65,7 @@ def fetch_claude() -> dict[str, Any]:
                 pass
 
     if not token:
-        return {"id": "claude", "name": "Claude", "icon": "icons/claude.svg", "ok": False, "error": "Not signed in"}
+        return {"id": "claude", "name": "Claude", "icon": "icons/claude.svg", "configured": False, "ok": False}
 
     req = urllib.request.Request(
         "https://api.anthropic.com/api/oauth/usage",
@@ -243,15 +244,22 @@ def _parse_codex_window(win: Any, fallback_label: str) -> dict[str, Any] | None:
 
 
 def fetch_codex() -> dict[str, Any]:
+    auth_path = os.path.expanduser(os.environ.get("CODEX_HOME", "~/.codex") + "/auth.json")
+    has_auth = os.path.exists(auth_path)
+    has_bin = bool(shutil.which("codex"))
+    if not has_auth and not has_bin:
+        return {"id": "codex", "name": "Codex", "icon": "icons/codex.svg", "configured": False, "ok": False}
+
     data = None
     err = None
-    try:
-        data = _codex_wham_usage()
-    except Exception as e:
-        err = str(e)[:80]
+    if has_auth:
+        try:
+            data = _codex_wham_usage()
+        except Exception as e:
+            err = str(e)[:80]
 
     # Fallback to codex app-server (handles OAuth token refresh automatically)
-    if data is None:
+    if data is None and has_bin:
         try:
             app_data = _codex_app_server_usage()
             if app_data:
@@ -271,6 +279,8 @@ def fetch_codex() -> dict[str, Any]:
             err = err or str(e)[:80]
 
     if data is None:
+        if not has_auth and not err:
+            return {"id": "codex", "name": "Codex", "icon": "icons/codex.svg", "configured": False, "ok": False}
         return {
             "id": "codex",
             "name": "Codex",
@@ -322,8 +332,8 @@ def fetch_antigravity() -> dict[str, Any]:
             "id": "antigravity",
             "name": "Antigravity",
             "icon": "icons/antigravity.svg",
+            "configured": False,
             "ok": False,
-            "error": "agy not found",
         }
 
     try:
@@ -334,6 +344,14 @@ def fetch_antigravity() -> dict[str, Any]:
             timeout=15,
         )
         parsed = json.loads(out)
+    except subprocess.CalledProcessError:
+        return {
+            "id": "antigravity",
+            "name": "Antigravity",
+            "icon": "icons/antigravity.svg",
+            "configured": False,
+            "ok": False,
+        }
     except Exception as e:
         return {
             "id": "antigravity",
@@ -412,7 +430,8 @@ def main() -> None:
     providers = []
     for k in order:
         if k in results:
-            providers.append(results[k])
+            if results[k].get("configured", True):
+                providers.append(results[k])
         elif k in skip:
             providers.append({"id": k, "name": k.title(), "ok": False, "error": "Backoff active"})
 
