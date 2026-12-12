@@ -1,0 +1,17 @@
+{
+  "place": "none",
+  "title": "Subscription Usage",
+  "overlay": {
+    "kind": "popup",
+    "width": 356,
+    "height": 448
+  },
+  "palette": [
+    {
+      "title": "Subscription Usage",
+      "command": "mod.open",
+      "args": { "name": "usage" },
+      "words": "quota limits claude codex antigravity gemini"
+    }
+  ]
+}
