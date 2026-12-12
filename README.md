@@ -4,6 +4,8 @@ A small, lean subscription usage mod for the [Herdr](https://herdr.dev) desktop 
 
 Shows **Claude**, **Antigravity**, and **Codex** quota headroom in a compact sidebar bar and an in-context popover (`Left` / `Used` toggle, reset countdowns, native light/dark theme).
 
+<img src="screenshot.png" alt="herdr-app-usage popover and sidebar bar" width="360">
+
 ## Install
 
 ```sh
